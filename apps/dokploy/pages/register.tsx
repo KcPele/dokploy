@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
-import { IS_CLOUD, isAdminPresent, validateRequest } from "@dokploy/server";
+import { IS_CLOUD, validateRequest } from "@dokploy/server";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle } from "lucide-react";
 import type { GetServerSidePropsContext } from "next";
@@ -260,36 +260,20 @@ Register.getLayout = (page: ReactElement) => {
 	return <OnboardingLayout>{page}</OnboardingLayout>;
 };
 export async function getServerSideProps(context: GetServerSidePropsContext) {
-	if (IS_CLOUD) {
-		const { user } = await validateRequest(context.req);
+	const { user } = await validateRequest(context.req);
 
-		if (user) {
-			return {
-				redirect: {
-					permanent: true,
-					destination: "/dashboard/projects",
-				},
-			};
-		}
-		return {
-			props: {
-				isCloud: true,
-			},
-		};
-	}
-	const hasAdmin = await isAdminPresent();
-
-	if (hasAdmin) {
+	if (user) {
 		return {
 			redirect: {
-				permanent: false,
-				destination: "/",
+				permanent: true,
+				destination: "/dashboard/projects",
 			},
 		};
 	}
+
 	return {
 		props: {
-			isCloud: false,
+			isCloud: IS_CLOUD,
 		},
 	};
 }

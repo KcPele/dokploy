@@ -103,49 +103,33 @@ const { handler, api } = betterAuth({
 									message: "User not found",
 								});
 							}
-						} else {
-							const isAdminPresent = await db.query.member.findFirst({
-								where: eq(schema.member.role, "owner"),
-							});
-							if (isAdminPresent) {
-								throw new APIError("BAD_REQUEST", {
-									message: "Admin is already created",
-								});
-							}
 						}
 					}
 				},
 				after: async (user) => {
-					const isAdminPresent = await db.query.member.findFirst({
-						where: eq(schema.member.role, "owner"),
-					});
-
 					if (!IS_CLOUD) {
 						await updateUser(user.id, {
 							serverIp: await getPublicIpWithFallback(),
 						});
 					}
-
-					if (IS_CLOUD || !isAdminPresent) {
-						await db.transaction(async (tx) => {
-							const organization = await tx
-								.insert(schema.organization)
-								.values({
-									name: "My Organization",
-									ownerId: user.id,
-									createdAt: new Date(),
-								})
-								.returning()
-								.then((res) => res[0]);
-
-							await tx.insert(schema.member).values({
-								userId: user.id,
-								organizationId: organization?.id || "",
-								role: "owner",
+					await db.transaction(async (tx) => {
+						const organization = await tx
+							.insert(schema.organization)
+							.values({
+								name: "My Organization",
+								ownerId: user.id,
 								createdAt: new Date(),
-							});
+							})
+							.returning()
+							.then((res) => res[0]);
+
+						await tx.insert(schema.member).values({
+							userId: user.id,
+							organizationId: organization?.id || "",
+							role: "owner",
+							createdAt: new Date(),
 						});
-					}
+					});
 				},
 			},
 		},
